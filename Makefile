@@ -175,6 +175,11 @@ help: ## Show this help
 local: ## Placeholder target for 'local' parameter — use: make up-demo local
 	@:
 
+# Stacks with no Nuxeo pass an empty NUXEO_URL. rag-service reads ${NUXEO_URL-...} (default only when
+# unset), so the empty value keeps it from registering the Nuxeo source `local` and from looking up every
+# caller in a Nuxeo that is not there. The Nuxeo targets below keep the default.
+NO_NUXEO = NUXEO_URL=
+
 up-alfresco: ensure-llm ## Alfresco source -- core services (~17)
 ifdef USE_LOCAL
 	@echo "→ Building from local sibling directories (../content-lake-app, ../alfresco-content-lake-ui)..."
@@ -186,7 +191,7 @@ endif
 	$(LOAD_ENV) $(LOCAL_ENV_OVERRIDES) \
 	  NGINX_SYNC_DEFAULT_BACKEND=batch-ingester:9090 \
 	  NGINX_ROOT_DIRECTIVE="return 302 /aca/;" \
-	  docker compose $(ENV_ARGS) --profile alfresco up --build -d
+	  $(NO_NUXEO) docker compose $(ENV_ARGS) --profile alfresco up --build -d
 	@$(call _urls,alfresco)
 
 up-alfresco-2: ensure-llm ## Alfresco + a second, independent Alfresco on :8082 (opt-in alfresco-2 profile)
@@ -200,7 +205,7 @@ endif
 	$(LOAD_ENV) $(LOCAL_ENV_OVERRIDES) $(ALFRESCO_2_COMPOSE_FILE) \
 	  NGINX_SYNC_DEFAULT_BACKEND=batch-ingester:9090 \
 	  NGINX_ROOT_DIRECTIVE="return 302 /aca/;" \
-	  docker compose $(ENV_ARGS) --profile alfresco --profile alfresco-2 up --build -d
+	  $(NO_NUXEO) docker compose $(ENV_ARGS) --profile alfresco --profile alfresco-2 up --build -d
 	@$(call _urls,alfresco-2)
 
 up-nuxeo: ensure-llm ## Nuxeo source — start ../nuxeo-deployment first, then this
@@ -263,7 +268,7 @@ endif
 	$(LOAD_ENV) $(LOCAL_ENV_OVERRIDES) \
 	  NGINX_SYNC_DEFAULT_BACKEND=plugin-batch-ingester:9096 \
 	  NGINX_ROOT_DIRECTIVE="proxy_pass http://content-lake-app-ui:80;" \
-	  docker compose $(ENV_ARGS) --profile platform up --build -d
+	  $(NO_NUXEO) docker compose $(ENV_ARGS) --profile platform up --build -d
 	@$(call _urls,platform)
 
 down: ## Stop and remove containers (data volumes preserved)
