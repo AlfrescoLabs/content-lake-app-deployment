@@ -264,10 +264,12 @@ services:
       # baseline. Overridable per environment for deployments that want more varied phrasing.
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
-      # The Spring AI OpenAI client defaults to a 10s total request timeout. Local Docker Model
-      # Runner generations routinely take 8-15s, so the default intermittently times out with
-      # "Total timeout 10000 ms elapsed" and RAG answers fail non-deterministically. Give
-      # generation room (retrieval is unaffected).
+      # Chat calls go through the openai-java client of Spring AI 2.0, which has its own timeout
+      # (spring.ai.openai.chat.timeout, default 60s) and ignores the SPRING_HTTP_CLIENT_* settings.
+      # A local model on a laptop without a GPU can need more than 60s for one answer, and the
+      # stream then fails with "InterruptedIOException: timeout". Give generation room.
+      SPRING_AI_OPENAI_CHAT_TIMEOUT: ${SPRING_AI_OPENAI_CHAT_TIMEOUT:-180s}
+      # Timeouts for the Spring HTTP clients (source repositories and other REST calls).
       SPRING_HTTP_CLIENT_READ_TIMEOUT: ${SPRING_HTTP_CLIENT_READ_TIMEOUT:-180s}
       SPRING_HTTP_CLIENT_CONNECT_TIMEOUT: ${SPRING_HTTP_CLIENT_CONNECT_TIMEOUT:-10s}
       RAG_DEFAULT_TOP_K: ${RAG_DEFAULT_TOP_K:-15}
