@@ -55,6 +55,31 @@ curl -I http://localhost/aca/
 # Expected: 301 Moved Permanently, Location: https://localhost/aca/
 ```
 
+## Key exchange (post-quantum)
+
+The proxy image (`nginx:stable-alpine`) uses OpenSSL 3.5 or later. By default it offers the hybrid
+post-quantum key exchange `X25519MLKEM768` (X25519 plus ML-KEM-768) first, with classical groups
+for old clients. Traffic recorded today cannot be decrypted later with a quantum computer, as long
+as ML-KEM holds.
+
+`NGINX_SSL_ECDH_CURVE` sets the groups as an OpenSSL list. Empty keeps the default.
+
+| Goal | `.env.local` line |
+|---|---|
+| Add the ML-KEM-1024 hybrid | `NGINX_SSL_ECDH_CURVE=SecP384r1MLKEM1024:X25519MLKEM768:X25519` |
+| Post-quantum only (old clients and TLS 1.2 fail) | `NGINX_SSL_ECDH_CURVE=X25519MLKEM768:SecP384r1MLKEM1024` |
+| Classical only | `NGINX_SSL_ECDH_CURVE=X25519:prime256v1:secp384r1` |
+
+Restart the proxy after a change. To see the group, use OpenSSL 3.5 or later:
+
+```bash
+openssl s_client -connect localhost:443 -groups SecP384r1MLKEM1024 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
+```
+
+A refused group ends with a handshake alert. This covers the HTTPS port of the proxy only. The
+certificate is RSA or ECDSA, and the traffic between the containers is plain HTTP inside the Docker
+network.
+
 ## Revert to HTTP-only
 
 ```bash

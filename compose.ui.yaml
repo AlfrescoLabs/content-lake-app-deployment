@@ -96,6 +96,10 @@ services:
       # (extra_hosts) is not seen.
       ALFRESCO_PROXY_UPSTREAM: ${ALFRESCO_PROXY_UPSTREAM:-alfresco:8080}
       USE_HTTPS: ${USE_HTTPS:-false}
+      # TLS key exchange groups of the HTTPS server blocks, as an OpenSSL list. Empty keeps the OpenSSL default
+      # (OpenSSL 3.5: the hybrid post-quantum X25519MLKEM768 first, then classical groups).
+      # Example with the ML-KEM-1024 hybrid too: SecP384r1MLKEM1024:X25519MLKEM768:X25519
+      NGINX_SSL_ECDH_CURVE: ${NGINX_SSL_ECDH_CURVE:-}
     volumes:
       - ./nginx/nginx.conf.template:/etc/nginx/conf-template/nginx.conf.template:ro
       - ./nginx/certs/local:/etc/nginx/certs:ro
@@ -107,6 +111,11 @@ services:
           envsubst '$$NGINX_SYNC_DEFAULT_BACKEND $$NGINX_ROOT_DIRECTIVE $$NGINX_CONNECTOR_SOURCE_TYPE $$SERVER_NAME $$NUXEO_PROXY_UPSTREAM $$ALFRESCO_PROXY_UPSTREAM' \
             < /etc/nginx/conf-template/nginx.conf.template \
             > /tmp/nginx.conf.substituted
+          if [ -n "$$NGINX_SSL_ECDH_CURVE" ]; then
+            sed -i "s|##SSL_ECDH_CURVE##|ssl_ecdh_curve $$NGINX_SSL_ECDH_CURVE;|" /tmp/nginx.conf.substituted
+          else
+            sed -i '/##SSL_ECDH_CURVE##/d' /tmp/nginx.conf.substituted
+          fi
           if [ "$$USE_HTTPS" = "true" ] && [ -f /etc/nginx/certs/server.crt ]; then
             sed -i 's|##HTTPS_REDIRECT_PLACEHOLDER##|return 301 https://$$host$$request_uri;|' /tmp/nginx.conf.substituted
             sed -i '/##HTTPS_SERVER_BLOCK_START##/d; /##HTTPS_SERVER_BLOCK_END##/d' /tmp/nginx.conf.substituted

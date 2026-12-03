@@ -420,6 +420,11 @@ services:
             < /etc/nginx/conf-template/alfresco-2.conf.template \
             > /tmp/alfresco-2.conf.substituted
           sed -i '/##EXTRA_SERVER_BLOCKS##/r /tmp/alfresco-2.conf.substituted' /tmp/nginx.conf.substituted
+          if [ -n "$$NGINX_SSL_ECDH_CURVE" ]; then
+            sed -i "s|##SSL_ECDH_CURVE##|ssl_ecdh_curve $$NGINX_SSL_ECDH_CURVE;|" /tmp/nginx.conf.substituted
+          else
+            sed -i '/##SSL_ECDH_CURVE##/d' /tmp/nginx.conf.substituted
+          fi
           if [ "$$USE_HTTPS" = "true" ] && [ -f /etc/nginx/certs/server.crt ]; then
             sed -i 's|##HTTPS_REDIRECT_PLACEHOLDER##|return 301 https://$$host$$request_uri;|' /tmp/nginx.conf.substituted
             sed -i 's|##ALFRESCO_2_HTTPS_REDIRECT##||' /tmp/nginx.conf.substituted
